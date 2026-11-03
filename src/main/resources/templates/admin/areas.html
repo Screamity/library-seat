@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/common :: head('区域管理')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <th:block th:replace="~{fragments/common :: adminSidebar('areas')}"></th:block>
+
+    <div class="admin-main">
+        <header th:replace="~{fragments/common :: adminTopbar('区域管理', '维护楼层、开放时间与自习区域')}"></header>
+
+        <main class="admin-content">
+            <div th:replace="~{fragments/common :: flash}"></div>
+
+            <div class="admin-section-title">
+                <div>
+                    <h2>区域列表</h2>
+                    <p>区域开放时间决定学生可预约的整点时段；有座位的区域不能直接删除。</p>
+                </div>
+                <button type="button" class="btn btn-brand" onclick="openAreaModal()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" style="margin-right:5px;vertical-align:-2px">
+                        <path d="M12 5v14M5 12h14"></path>
+                    </svg>
+                    新增区域
+                </button>
+            </div>
+
+            <section class="card-lite table-card">
+                <div th:if="${#lists.isEmpty(areas)}" class="empty-state">
+                    <div class="empty-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3 3 8l9 5 9-5-9-5Z"></path>
+                            <path d="m3 13 9 5 9-5"></path>
+                        </svg>
+                    </div>
+                    <h3>还没有区域</h3>
+                    <p>先创建一个自习区域，再为它添加座位。</p>
+                    <button type="button" class="btn btn-brand btn-sm" onclick="openAreaModal()"
+                            style="margin-top:10px">创建第一个区域</button>
+                </div>
+
+                <div class="table-responsive" th:if="${!#lists.isEmpty(areas)}">
+                    <table class="data-table table-wide">
+                        <thead>
+                        <tr>
+                            <th>区域名称</th>
+                            <th>楼层</th>
+                            <th>开放时间</th>
+                            <th>座位数</th>
+                            <th>创建时间</th>
+                            <th style="text-align:right">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="a : ${areas}">
+                            <td>
+                                <span class="cell-strong" th:text="${a.name}">三楼静默自习区</span>
+                            </td>
+                            <td th:text="${a.floor != null ? a.floor : '—'}">3F</td>
+                            <td>
+                                <span class="code-chip" style="letter-spacing:.05em"
+                                      th:text="${#numbers.formatInteger(a.openStart, 2)} + ':00 - ' + ${#numbers.formatInteger(a.openEnd, 2)} + ':00'">
+                                    08:00 - 21:00
+                                </span>
+                            </td>
+                            <td>
+                                <span class="pill" th:text="${seatCounts[a.id]} + ' 座'">20 座</span>
+                            </td>
+                            <td class="tiny muted"
+                                th:text="${#temporals.format(a.createTime, 'yyyy-MM-dd')}">2026-09-01</td>
+                            <td>
+                                <div class="table-actions">
+                                    <button type="button" class="btn btn-sm btn-ghost"
+                                            th:attr="data-id=${a.id},data-name=${a.name},data-floor=${a.floor},data-open-start=${a.openStart},data-open-end=${a.openEnd}"
+                                            onclick="openAreaModal(this)">编辑</button>
+                                    <form th:action="@{/admin/areas/{id}/delete(id=${a.id})}" method="post"
+                                          data-confirm="确定删除该区域吗？删除后不可恢复。">
+                                        <button type="submit" class="btn btn-sm btn-danger-soft">删除</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div class="modal fade" id="areaModal" tabindex="-1" aria-labelledby="areaModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="areaModalTitle">新增区域</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <form th:action="@{/admin/areas/save}" method="post" data-submit-once>
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="area-id">
+                    <div class="form-group" style="margin-bottom:16px">
+                        <label class="form-label" for="area-name">区域名称</label>
+                        <input type="text" class="form-control" id="area-name" name="name"
+                               placeholder="例如：三楼静默自习区" maxlength="50" required>
+                    </div>
+                    <div class="form-group" style="margin-bottom:16px">
+                        <label class="form-label" for="area-floor">楼层</label>
+                        <input type="text" class="form-control" id="area-floor" name="floor"
+                               placeholder="例如：3F" maxlength="20">
+                    </div>
+                    <div class="form-grid">
+                        <div>
+                            <label class="form-label" for="area-open-start">开放开始</label>
+                            <select class="form-select" id="area-open-start" name="openStart" required>
+                                <option th:each="h : ${#numbers.sequence(0, 23)}"
+                                        th:value="${h}"
+                                        th:text="${#numbers.formatInteger(h, 2)} + ':00'">08:00</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="area-open-end">开放结束</label>
+                            <select class="form-select" id="area-open-end" name="openEnd" required>
+                                <option th:each="h : ${#numbers.sequence(1, 24)}"
+                                        th:value="${h}"
+                                        th:text="${#numbers.formatInteger(h, 2)} + ':00'">21:00</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-note">开放结束时间为闭馆时间，例如 08:00 - 21:00 可预约 13 个整点时段。</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-brand">保存区域</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
+<script>
+    function openAreaModal(btn) {
+        var modalEl = document.getElementById('areaModal');
+        var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        var isEdit = !!(btn && btn.getAttribute('data-id'));
+        document.getElementById('areaModalTitle').textContent = isEdit ? '编辑区域' : '新增区域';
+        document.getElementById('area-id').value = isEdit ? btn.getAttribute('data-id') : '';
+        document.getElementById('area-name').value = isEdit ? btn.getAttribute('data-name') : '';
+        document.getElementById('area-floor').value = isEdit ? (btn.getAttribute('data-floor') || '') : '';
+        document.getElementById('area-open-start').value = isEdit ? btn.getAttribute('data-open-start') : '8';
+        document.getElementById('area-open-end').value = isEdit ? btn.getAttribute('data-open-end') : '21';
+        modal.show();
+        setTimeout(function () {
+            document.getElementById('area-name').focus();
+        }, 320);
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/common :: head('无权访问')}"></head>
+<body>
+<div class="error-shell">
+    <div class="card-lite error-card">
+        <div class="error-code">403</div>
+        <h1>没有访问权限</h1>
+        <p>当前账号无权访问这个页面。学生与管理员入口相互独立，请返回自己的首页。</p>
+        <div style="display:flex;gap:10px;justify-content:center">
+            <a class="btn btn-brand" th:href="@{/}">返回我的首页</a>
+            <a class="btn btn-ghost" href="javascript:history.back()">返回上一页</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

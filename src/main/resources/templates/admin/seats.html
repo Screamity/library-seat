@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/common :: head('座位管理')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <th:block th:replace="~{fragments/common :: adminSidebar('seats')}"></th:block>
+
+    <div class="admin-main">
+        <header th:replace="~{fragments/common :: adminTopbar('座位管理', '为区域维护座位编号并支持批量生成')}"></header>
+
+        <main class="admin-content">
+            <div th:replace="~{fragments/common :: flash}"></div>
+
+            <section class="card-lite filter-panel">
+                <div class="filter-row">
+                    <span class="filter-label">当前区域</span>
+                    <form th:action="@{/admin/seats}" method="get" style="min-width:300px">
+                        <select class="form-select auto-submit" name="areaId" aria-label="选择区域">
+                            <option th:each="a : ${areas}" th:value="${a.id}"
+                                    th:text="${a.name + ' · ' + a.enabledSeats + ' 座'}"
+                                    th:selected="${a.id == areaId}">三楼静默自习区 · 20 座</option>
+                        </select>
+                    </form>
+                    <div class="ms-auto" style="display:flex;gap:8px;flex-wrap:wrap">
+                        <span class="pill">共 <span th:text="${#lists.size(seats)}">0</span> 座</span>
+                        <span class="pill gray">可用 <span th:text="${enabledCount}">0</span> 座</span>
+                    </div>
+                </div>
+            </section>
+
+            <div th:if="${#lists.isEmpty(areas)}" class="card-lite empty-state">
+                <div class="empty-icon">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3 3 8l9 5 9-5-9-5Z"></path>
+                        <path d="m3 13 9 5 9-5"></path>
+                    </svg>
+                </div>
+                <h3>还没有可管理区域</h3>
+                <p>请先创建区域，再回来添加座位。</p>
+                <a class="btn btn-brand btn-sm" th:href="@{/admin/areas}" style="margin-top:10px">去创建区域</a>
+            </div>
+
+            <div class="form-split" th:if="${areaId != null}">
+                <section class="card-lite">
+                    <div class="card-head">
+                        <h2 class="section-title">批量生成座位</h2>
+                        <span class="tiny muted" th:text="${areaName}">三楼静默自习区</span>
+                    </div>
+                    <form class="card-pad" th:action="@{/admin/seats/batch}" method="post" data-submit-once>
+                        <input type="hidden" name="areaId" th:value="${areaId}">
+                        <div class="form-grid">
+                            <div>
+                                <label class="form-label" for="batch-prefix">编号前缀</label>
+                                <input type="text" class="form-control" id="batch-prefix" name="prefix"
+                                       value="A" maxlength="10" placeholder="例如 A">
+                            </div>
+                            <div>
+                                <label class="form-label" for="batch-padding">补零位数</label>
+                                <select class="form-select" id="batch-padding" name="padding">
+                                    <option value="1">1 位（1, 2, 3）</option>
+                                    <option value="2" selected>2 位（01, 02, 03）</option>
+                                    <option value="3">3 位（001, 002）</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label" for="batch-start">起始编号</label>
+                                <input type="number" class="form-control" id="batch-start" name="startNo"
+                                       value="1" min="1" max="9999" required>
+                            </div>
+                            <div>
+                                <label class="form-label" for="batch-end">结束编号</label>
+                                <input type="number" class="form-control" id="batch-end" name="endNo"
+                                       value="20" min="1" max="9999" required>
+                            </div>
+                        </div>
+                        <div class="form-note">生成示例：前缀 A + 起始 1 + 两位数 → A01。已存在的编号会自动跳过，单次最多 200 个。</div>
+                        <button type="submit" class="btn btn-brand" style="margin-top:14px">批量生成</button>
+                    </form>
+                </section>
+
+                <section class="card-lite">
+                    <div class="card-head">
+                        <h2 class="section-title">添加单个座位</h2>
+                    </div>
+                    <form class="card-pad" th:action="@{/admin/seats/add}" method="post" data-submit-once>
+                        <input type="hidden" name="areaId" th:value="${areaId}">
+                        <label class="form-label" for="seat-no">座位编号</label>
+                        <input type="text" class="form-control" id="seat-no" name="seatNo"
+                               placeholder="例如：A21" maxlength="20" required>
+                        <div class="form-note">编号在同一区域内唯一，保存后自动转为大写。</div>
+                        <button type="submit" class="btn btn-brand" style="margin-top:14px">添加座位</button>
+                    </form>
+                </section>
+            </div>
+
+            <section class="card-lite table-card" th:if="${areaId != null}">
+                <div class="card-head">
+                    <h2 class="section-title" th:text="${'座位列表 · ' + areaName}">座位列表</h2>
+                    <span class="tiny muted">停用座位不会被学生预约，历史记录保留</span>
+                </div>
+
+                <div th:if="${#lists.isEmpty(seats)}" class="empty-state">
+                    <div class="empty-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="3" width="16" height="18" rx="3"></rect>
+                            <path d="M8 8h8M8 12h8M8 16h5"></path>
+                        </svg>
+                    </div>
+                    <h3>该区域还没有座位</h3>
+                    <p>使用上方的批量生成，快速铺满一排座位。</p>
+                </div>
+
+                <div class="table-responsive" th:if="${!#lists.isEmpty(seats)}">
+                    <table class="data-table table-wide">
+                        <thead>
+                        <tr>
+                            <th>座位编号</th>
+                            <th>状态</th>
+                            <th>创建时间</th>
+                            <th style="text-align:right">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="s : ${seats}">
+                            <td>
+                                <span class="cell-strong mono" style="letter-spacing:.06em"
+                                      th:text="${s.seatNo}">A01</span>
+                            </td>
+                            <td>
+                                <span class="badge-status"
+                                      th:classappend="${s.status == 1} ? 'signed' : 'cancelled'"
+                                      th:text="${s.status == 1 ? '可用' : '停用'}">可用</span>
+                            </td>
+                            <td class="tiny muted"
+                                th:text="${#temporals.format(s.createTime, 'yyyy-MM-dd HH:mm')}">2026-09-01 10:00</td>
+                            <td>
+                                <div class="table-actions">
+                                    <form th:action="@{/admin/seats/{id}/toggle(id=${s.id})}" method="post">
+                                        <button type="submit" class="btn btn-sm btn-ghost"
+                                                th:text="${s.status == 1 ? '停用' : '启用'}">停用</button>
+                                    </form>
+                                    <form th:action="@{/admin/seats/{id}/delete(id=${s.id})}" method="post"
+                                          data-confirm="确定删除该座位吗？已有预约记录的座位无法删除。">
+                                        <button type="submit" class="btn btn-sm btn-danger-soft">删除</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/common :: head('信用分')}"></head>
+<body>
+<nav th:replace="~{fragments/common :: studentNav('credit')}"></nav>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Credit</div>
+            <h1 class="page-title">我的信用分</h1>
+            <p class="page-sub">按时签到、按规则取消，信用分会一直保持满分；违约将扣除分数并限制预约。</p>
+        </div>
+        <a class="btn btn-ghost" th:href="@{/student/home}">返回选座</a>
+    </div>
+
+    <div class="credit-grid">
+        <section class="card-lite credit-score-card">
+            <div class="credit-ring" th:style="|--score: ${user.creditScore};|">
+                <div class="credit-value">
+                    <span class="credit-num" th:text="${user.creditScore}">100</span>
+                    <span class="credit-unit">Credit score</span>
+                </div>
+            </div>
+
+            <span class="badge-status"
+                  th:classappend="${banned ? 'violated' : (user.creditScore < minScore ? 'reserved' : 'signed')}"
+                  th:text="${banned ? '预约受限' : (user.creditScore < minScore ? '低于阈值' : '信用良好')}">信用良好</span>
+
+            <div class="ban-banner" th:if="${banned}">
+                信用分低于阈值，预约功能暂停至
+                <strong th:text="${#temporals.format(user.banUntil, 'yyyy-MM-dd HH:mm')}">2026-11-05 12:00</strong>。
+                到期后自动恢复预约资格。
+            </div>
+
+            <div class="credit-meta">
+                <div>
+                    <strong th:text="${minScore}">80</strong>
+                    <span>限制阈值</span>
+                </div>
+                <div>
+                    <strong th:text="'-' + ${deduct}">-10</strong>
+                    <span>每次违约</span>
+                </div>
+                <div>
+                    <strong th:text="${banDays} + ' 天'">3 天</strong>
+                    <span>暂停时长</span>
+                </div>
+            </div>
+        </section>
+
+        <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+            <section class="card-lite">
+                <div class="card-head">
+                    <h2 class="section-title">信用规则</h2>
+                    <span class="pill">初始 100 分</span>
+                </div>
+                <div class="card-pad">
+                    <ul class="rule-list">
+                        <li>
+                            <span class="rule-index">1</span>
+                            <span>预约开始前可以取消，取消不扣分，时段会立即释放给其他同学。</span>
+                        </li>
+                        <li>
+                            <span class="rule-index">2</span>
+                            <span>预约开始后不可取消，请在预约时段内完成签到。</span>
+                        </li>
+                        <li>
+                            <span class="rule-index">3</span>
+                            <span>超过预约结束时间仍未签到，系统自动记为违约，扣除
+                                <strong th:text="${deduct}">10</strong> 分。</span>
+                        </li>
+                        <li>
+                            <span class="rule-index">4</span>
+                            <span>信用分低于 <strong th:text="${minScore}">80</strong> 分时，预约功能暂停
+                                <strong th:text="${banDays}">3</strong> 天，到期自动恢复。</span>
+                        </li>
+                        <li>
+                            <span class="rule-index">5</span>
+                            <span>同一学生同一天同一时段只能预约一个座位，请合理安排学习时间。</span>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <section class="card-lite table-card">
+                <div class="card-head">
+                    <h2 class="section-title">信用变动记录</h2>
+                    <span class="tiny muted">共 <span th:text="${#lists.size(logs)}">0</span> 条</span>
+                </div>
+
+                <div th:if="${#lists.isEmpty(logs)}" class="empty-state" style="padding:44px 24px">
+                    <div class="empty-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m8 12 3 3 5-6"></path>
+                            <circle cx="12" cy="12" r="9"></circle>
+                        </svg>
+                    </div>
+                    <h3>信用记录良好</h3>
+                    <p>保持按时签到，这里会一直保持干净。</p>
+                </div>
+
+                <div class="table-responsive" th:if="${!#lists.isEmpty(logs)}">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>时间</th>
+                            <th>变动</th>
+                            <th>原因</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="log : ${logs}">
+                            <td class="tiny muted" th:text="${#temporals.format(log.createTime, 'yyyy-MM-dd HH:mm')}">
+                                2026-11-02 11:00
+                            </td>
+                            <td>
+                                <span class="log-change" th:classappend="${log.changeValue > 0} ? 'plus' : ''"
+                                      th:text="${log.changeText}">-10</span>
+                            </td>
+                            <td th:text="${log.reason}">预约违约：未在预约时段内签到</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: studentFooter}"></footer>
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
+</body>
+</html>

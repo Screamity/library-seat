@@ -1,0 +1,63 @@
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 120m
+      cookie:
+        http-only: true
+        same-site: lax
+
+spring:
+  application:
+    name: library-seat
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # createDatabaseIfNotExist=true：首次运行自动创建 library_seat 库（需要 root 建库权限）
+    url: jdbc:mysql://localhost:3306/library_seat?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: "请填写你的MySQL密码"
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+  mvc:
+    format:
+      date: yyyy-MM-dd
+  web:
+    resources:
+      cache:
+        period: 3600s
+
+mybatis-plus:
+  mapper-locations: classpath:/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+app:
+  init:
+    enabled: true          # 首次启动自动建表
+    demo-data: true        # 空库时自动导入演示数据
+  reservation:
+    advance-days: 3        # 可预约今天起 3 天（含今天共 4 天）
+    max-slots: 4           # 单次最多连续预约 4 个时段
+  credit:
+    initial: 100
+    min-score: 80          # 低于该分数限制预约
+    violation-deduct: 10
+    ban-days: 3            # 触发后封禁天数
+  login:
+    max-failures: 5
+    lock-minutes: 5
+
+logging:
+  level:
+    root: info
+    com.library.seat: info
+  pattern:
+    console: "%d{HH:mm:ss} %-5level %logger{36} - %msg%n"

@@ -1,0 +1,28 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+app.log
+app.pid
+*.log
+
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本地数据库/环境配置，如后续拆分出 profile 可在此忽略
+application-local.yml
+application-local.properties
+config/
+
+# 内部资料：不进入产品仓库
+docs/开发档案.md
+docs/需求文档-v1.0.md
+docs/演示脚本.md

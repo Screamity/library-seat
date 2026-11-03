@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/common :: head('选座预约')}"></head>
+<body>
+<nav th:replace="~{fragments/common :: studentNav('home')}"></nav>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">Reservation</div>
+            <h1 class="page-title">选择你的专注座位</h1>
+            <p class="page-sub">
+                按小时预约，签到后座位为你保留。单次最多
+                <strong th:text="${grid.maxSlots}">4</strong> 个连续时段。
+            </p>
+        </div>
+        <a class="btn btn-ghost" th:href="@{/student/reservations}">
+            查看我的预约
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px">
+                <path d="M5 12h14M13 6l6 6-6 6"></path>
+            </svg>
+        </a>
+    </div>
+
+    <div class="notice-danger" th:if="${banned}">
+        <span>信用分不足，预约功能已暂停至
+            <strong th:text="${#temporals.format(user.banUntil, 'yyyy-MM-dd HH:mm')}">2026-11-05 12:00</strong>，
+            请按时签到以保持良好的信用记录。</span>
+        <a th:href="@{/student/credit}" style="margin-left:auto;white-space:nowrap">查看信用分</a>
+    </div>
+
+    <section class="card-lite filter-panel">
+        <div class="filter-row">
+            <span class="filter-label">区域</span>
+            <div class="chip-row">
+                <a th:each="a : ${grid.areas}"
+                   th:href="@{/student/home(areaId=${a.id}, date=${grid.date})}"
+                   class="area-chip"
+                   th:classappend="${a.selected} ? ' active' : ''">
+                    <span class="area-name" th:text="${a.name}">三楼静默自习区</span>
+                    <span class="area-meta">
+                        <span th:text="${a.floor}">3F</span>
+                        <span th:if="${a.floor != null and a.floor != ''}"> · </span>
+                        <span th:text="${a.hoursLabel}">08:00 - 21:00</span>
+                        · <span th:text="${a.enabledSeats}">20</span> 座
+                    </span>
+                </a>
+            </div>
+        </div>
+        <div class="filter-row" style="margin-top:16px">
+            <span class="filter-label">日期</span>
+            <div class="chip-row">
+                <a th:each="d : ${grid.dates}"
+                   th:href="@{/student/home(areaId=${grid.areaId}, date=${d.date})}"
+                   class="date-chip"
+                   th:classappend="${d.selected} ? ' active' : ''">
+                    <span th:text="${d.label}">今天</span>
+                    <span class="date-day" th:text="${d.dayLabel}">11-03</span>
+                </a>
+            </div>
+            <div class="ms-auto tiny muted" th:if="${grid.hasSeats}">
+                共 <strong th:text="${grid.seatCount}">20</strong> 个可用座位
+            </div>
+        </div>
+    </section>
+
+    <section class="card-lite grid-card">
+        <div class="grid-toolbar">
+            <div class="grid-title">
+                <h2 th:text="${grid.areaName != null ? grid.areaName : '座位分布'}">三楼静默自习区</h2>
+                <span class="pill gray" th:if="${grid.hoursLabel != null and grid.hoursLabel != ''}"
+                      th:text="${grid.hoursLabel}">08:00 - 21:00</span>
+                <span class="grid-hint">点击起点与终点，选择连续时段</span>
+            </div>
+            <div class="legend">
+                <span class="legend-item"><span class="legend-swatch free"></span>空闲</span>
+                <span class="legend-item"><span class="legend-swatch taken"></span>已约</span>
+                <span class="legend-item"><span class="legend-swatch mine"></span>我的</span>
+                <span class="legend-item"><span class="legend-swatch past"></span>已过</span>
+                <span class="legend-item"><span class="legend-swatch disabled"></span>停用</span>
+            </div>
+        </div>
+        <div id="grid-toast" class="grid-toast"></div>
+
+        <div th:if="${#lists.isEmpty(grid.areas)}" class="empty-state">
+            <div class="empty-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M12 8v5M12 16v.5"></path>
+                </svg>
+            </div>
+            <h3>暂无可预约区域</h3>
+            <p>请联系图书馆管理员先创建区域与座位。</p>
+        </div>
+
+        <div th:if="${!#lists.isEmpty(grid.areas) and !grid.hasSeats}" class="empty-state">
+            <div class="empty-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="3" width="16" height="18" rx="3"></rect>
+                    <path d="M8 8h8M8 12h8M8 16h5"></path>
+                </svg>
+            </div>
+            <h3>该区域还没有座位</h3>
+            <p>请选择其他区域，或联系管理员添加座位。</p>
+        </div>
+
+        <div th:if="${grid.hasSeats}" class="grid-wrap">
+            <table class="seat-grid" id="seat-grid"
+                   th:attr="data-date=${grid.date},data-date-label=${grid.dateLabel},data-max-slots=${grid.maxSlots}">
+                <thead>
+                <tr>
+                    <th class="corner">座位</th>
+                    <th th:each="slot : ${grid.slots}"
+                        th:text="${#numbers.formatInteger(slot, 2)} + ':00'">08:00</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${grid.rows}">
+                    <th class="seat-name">
+                        <span th:text="${row.seatNo}">A01</span>
+                        <small th:if="${row.disabled}">停用</small>
+                    </th>
+                    <td th:each="cell : ${row.cells}">
+                        <button type="button"
+                                class="seat-cell"
+                                th:classappend="${cell.cssClass}"
+                                th:attr="data-seat=${row.seatId},data-seat-no=${row.seatNo},data-slot=${cell.slot},data-status=${cell.status},aria-disabled=${cell.status != 'FREE'}"
+                                th:title="${cell.title}"
+                                th:aria-label="${cell.title}"></button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<form id="reserve-form" th:action="@{/student/reservations/create}" method="post" data-submit-once>
+    <input type="hidden" id="f-seat-id" name="seatId">
+    <input type="hidden" id="f-slots" name="slots">
+    <input type="hidden" name="date" th:value="${grid.date}">
+    <div id="pickbar" class="pickbar" aria-live="polite">
+        <div class="pick-summary">
+            <span class="pick-seat" id="pick-seat">A01</span>
+            <span class="pick-time" id="pick-time"></span>
+        </div>
+        <div class="pick-actions">
+            <button type="button" class="btn btn-clear" id="pick-clear">清空</button>
+            <button type="submit" class="btn btn-submit">确认预约</button>
+        </div>
+    </div>
+</form>
+
+<footer th:replace="~{fragments/common :: studentFooter}"></footer>
+
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
+<script th:src="@{/js/seat-grid.js}"></script>
+</body>
+</html>

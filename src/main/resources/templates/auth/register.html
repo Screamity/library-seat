@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/common :: head('注册')}"></head>
+<body>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<div class="auth-shell">
+    <section class="auth-visual">
+        <a class="brand" th:href="@{/}">
+            <span class="brand-mark">静</span>
+            <span class="brand-text">
+                <span class="brand-name">静阅</span>
+                <span class="brand-sub">Library Seat Reservation</span>
+            </span>
+        </a>
+
+        <svg class="shelf-art" viewBox="0 0 320 420" fill="none" stroke="#f4efe2" stroke-width="1.4">
+            <rect x="26" y="30" width="268" height="360" rx="10"></rect>
+            <path d="M26 146h268M26 262h268"></path>
+            <rect x="48" y="60" width="22" height="66" rx="3"></rect>
+            <rect x="76" y="70" width="16" height="56" rx="3"></rect>
+            <rect x="98" y="52" width="26" height="74" rx="3"></rect>
+            <rect x="132" y="76" width="18" height="50" rx="3"></rect>
+            <path d="m158 84 22-6 12 62-21 5-13-61Z"></path>
+            <rect x="196" y="58" width="30" height="68" rx="3"></rect>
+            <circle cx="258" cy="90" r="24"></circle>
+            <path d="M258 74v32M242 90h32"></path>
+            <rect x="44" y="176" width="30" height="66" rx="3"></rect>
+            <rect x="82" y="186" width="20" height="56" rx="3"></rect>
+            <rect x="110" y="166" width="24" height="76" rx="3"></rect>
+            <path d="m144 186 20-4 10 60-20 4-10-60Z"></path>
+            <rect x="180" y="180" width="26" height="62" rx="3"></rect>
+            <rect x="214" y="172" width="18" height="70" rx="3"></rect>
+            <circle cx="264" cy="212" r="18"></circle>
+            <rect x="48" y="292" width="24" height="70" rx="3"></rect>
+            <rect x="80" y="304" width="30" height="58" rx="3"></rect>
+            <path d="m118 306 22 4-12 62-22-4 12-62Z"></path>
+            <rect x="152" y="296" width="18" height="66" rx="3"></rect>
+            <rect x="178" y="284" width="28" height="78" rx="3"></rect>
+            <path d="M226 306h30M241 290v16"></path>
+        </svg>
+
+        <div class="auth-quote">
+            <span class="quote-mark">“</span>
+            <h2>从今天开始，<br>拥有一个不被打扰的位置。</h2>
+            <p>注册后即可查看空余时段、预约座位、签到入场。按时签到，信用分将一直保持满分。</p>
+        </div>
+
+        <div class="auth-features">
+            <div class="auth-feature">
+                <strong>学号唯一</strong>
+                <span>一人一号</span>
+            </div>
+            <div class="auth-feature">
+                <strong>BCrypt</strong>
+                <span>密码加密存储</span>
+            </div>
+            <div class="auth-feature">
+                <strong>即时</strong>
+                <span>注册即可预约</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="auth-panel">
+        <a class="back-home" th:href="@{/login}">返回登录</a>
+        <div class="auth-card">
+            <div class="auth-kicker">Create account</div>
+            <h1>注册学生账号</h1>
+            <p class="auth-sub">填写真实学号与姓名，方便管理员核验</p>
+
+            <form class="auth-form" th:action="@{/register}" method="post" th:object="${form}" novalidate>
+                <div class="form-group">
+                    <label class="form-label" for="studentNo">学号</label>
+                    <input type="text" class="form-control" th:field="*{studentNo}"
+                           th:classappend="${#fields.hasErrors('studentNo')} ? 'is-invalid' : ''"
+                           placeholder="4-20 位数字或字母" autocomplete="username" maxlength="20" required>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('studentNo')}"
+                         th:errors="*{studentNo}">学号不合法</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="name">姓名</label>
+                    <input type="text" class="form-control" th:field="*{name}"
+                           th:classappend="${#fields.hasErrors('name')} ? 'is-invalid' : ''"
+                           placeholder="请输入真实姓名" autocomplete="name" maxlength="50" required>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}"
+                         th:errors="*{name}">姓名不合法</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">密码</label>
+                    <input type="password" class="form-control" th:field="*{password}"
+                           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid' : ''"
+                           placeholder="6-32 位密码" autocomplete="new-password" maxlength="32" required>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('password')}"
+                         th:errors="*{password}">密码不合法</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="confirmPassword">确认密码</label>
+                    <input type="password" class="form-control" th:field="*{confirmPassword}"
+                           th:classappend="${#fields.hasErrors('confirmPassword')} ? 'is-invalid' : ''"
+                           placeholder="请再次输入密码" autocomplete="new-password" maxlength="32" required>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('confirmPassword')}"
+                         th:errors="*{confirmPassword}">请再次输入密码</div>
+                </div>
+                <button class="btn btn-brand btn-submit" type="submit">注册并开始预约</button>
+            </form>
+
+            <div class="auth-switch">
+                已有账号？<a th:href="@{/login}">直接登录</a>
+            </div>
+        </div>
+    </section>
+</div>
+
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
+</body>
+</html>

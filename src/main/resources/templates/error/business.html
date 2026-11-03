@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/common :: head('操作未完成')}"></head>
+<body>
+<div class="error-shell">
+    <div class="card-lite error-card">
+        <div class="error-code">!</div>
+        <h1>操作未完成</h1>
+        <p th:text="${message != null ? message : '请稍后重试'}">请稍后重试</p>
+        <div style="display:flex;gap:10px;justify-content:center">
+            <a class="btn btn-brand" th:href="@{/}">返回首页</a>
+            <a class="btn btn-ghost" href="javascript:history.back()">返回上一页</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

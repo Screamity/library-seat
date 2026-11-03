@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-CN">
+<head th:replace="~{fragments/common :: head('预约记录')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <th:block th:replace="~{fragments/common :: adminSidebar('reservations')}"></th:block>
+
+    <div class="admin-main">
+        <header th:replace="~{fragments/common :: adminTopbar('预约记录', '按条件检索预约并导出 Excel')}"></header>
+
+        <main class="admin-content">
+            <div th:replace="~{fragments/common :: flash}"></div>
+
+            <section class="card-lite filter-bar">
+                <form th:action="@{/admin/reservations}" method="get">
+                    <div class="filter-field">
+                        <label for="f-date">日期</label>
+                        <input type="date" class="form-control" id="f-date" name="date"
+                               th:value="${q.date}">
+                    </div>
+                    <div class="filter-field">
+                        <label for="f-student">学号</label>
+                        <input type="text" class="form-control" id="f-student" name="studentNo"
+                               th:value="${q.studentNo}" placeholder="支持模糊查询" maxlength="20">
+                    </div>
+                    <div class="filter-field">
+                        <label for="f-area">区域</label>
+                        <select class="form-select" id="f-area" name="areaId">
+                            <option value="">全部区域</option>
+                            <option th:each="a : ${areas}" th:value="${a.id}"
+                                    th:text="${a.name}" th:selected="${a.id == q.areaId}">三楼静默自习区</option>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label for="f-status">状态</label>
+                        <select class="form-select" id="f-status" name="status">
+                            <option value="">全部状态</option>
+                            <option th:each="s : ${statuses}" th:value="${s[0]}"
+                                    th:text="${s[1]}" th:selected="${s[0] == q.status}">已预约</option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-brand">查询</button>
+                        <a class="btn btn-ghost" th:href="@{/admin/reservations}">重置</a>
+                        <a class="btn btn-soft"
+                           th:href="@{/admin/reservations/export(date=${q.date}, studentNo=${q.studentNo}, areaId=${q.areaId}, status=${q.status})}">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                                 style="margin-right:4px;vertical-align:-2px">
+                                <path d="M12 3v12M7 10l5 5 5-5"></path>
+                                <path d="M5 21h14"></path>
+                            </svg>
+                            导出 Excel
+                        </a>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card-lite table-card">
+                <div class="card-head">
+                    <h2 class="section-title">预约明细</h2>
+                    <span class="tiny muted">共 <strong th:text="${page.total}">0</strong> 条</span>
+                </div>
+
+                <div th:if="${page.total == 0}" class="empty-state">
+                    <div class="empty-icon">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+                            <path d="M8 3v4M16 3v4M3 10h18"></path>
+                        </svg>
+                    </div>
+                    <h3>没有符合条件的预约</h3>
+                    <p>调整筛选条件后再试试，或点击重置查看全部记录。</p>
+                </div>
+
+                <div class="table-responsive" th:if="${page.total > 0}">
+                    <table class="data-table table-wide">
+                        <thead>
+                        <tr>
+                            <th>预约号</th>
+                            <th>学生</th>
+                            <th>区域 / 座位</th>
+                            <th>日期 / 时段</th>
+                            <th>状态</th>
+                            <th>签到码</th>
+                            <th>创建时间</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="r : ${page.records}">
+                            <td class="mono tiny" th:text="${'#' + r.id}">#1</td>
+                            <td>
+                                <span class="cell-strong" th:text="${r.userName}">张三</span>
+                                <span class="cell-sub" th:text="${r.studentNo}">20230001</span>
+                            </td>
+                            <td>
+                                <span th:text="${r.areaName}">三楼静默自习区</span>
+                                <span class="cell-sub" th:text="${r.seatNo}">A01</span>
+                            </td>
+                            <td>
+                                <span th:text="${r.reserveDateText}">今天 11-03</span>
+                                <span class="cell-sub" th:text="${r.timeRange}">09:00 - 11:00</span>
+                            </td>
+                            <td>
+                                <span class="badge-status" th:classappend="${r.statusClass}"
+                                      th:text="${r.statusText}">已预约</span>
+                            </td>
+                            <td>
+                                <span class="mono tiny" th:text="${r.checkinCode}">482915</span>
+                            </td>
+                            <td class="tiny muted"
+                                th:text="${#temporals.format(r.createTime, 'MM-dd HH:mm')}">11-03 08:10</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination-bar" th:if="${page.total > 0}">
+                    <div class="page-meta">
+                        第 <span th:text="${page.current}">1</span> / <span th:text="${page.pages}">1</span> 页
+                        · 每页 10 条
+                    </div>
+                    <div class="page-links" th:if="${page.pages > 1}">
+                        <a th:if="${page.hasPrev}"
+                           th:href="@{/admin/reservations(page=${page.current - 1}, date=${q.date}, studentNo=${q.studentNo}, areaId=${q.areaId}, status=${q.status})}">上一页</a>
+                        <span th:if="${!page.hasPrev}" class="disabled">上一页</span>
+                        <span class="current" th:text="${page.current}">1</span>
+                        <a th:if="${page.hasNext}"
+                           th:href="@{/admin/reservations(page=${page.current + 1}, date=${q.date}, studentNo=${q.studentNo}, areaId=${q.areaId}, status=${q.status})}">下一页</a>
+                        <span th:if="${!page.hasNext}" class="disabled">下一页</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
+</body>
+</html>
